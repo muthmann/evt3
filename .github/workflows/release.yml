@@ -67,43 +67,111 @@ jobs:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}
 
-  build-wheels:
-    name: Build Python wheels - ${{ matrix.os }} - py${{ matrix.python-version }}
+  build-wheels-linux:
+    name: Build Linux wheels - ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        # ubuntu-latest (26.04) has no CPython 3.9 in actions/setup-python.
-        # Stay on 24.04 while 3.9 is supported.
-        os: [ubuntu-24.04, macos-latest, windows-latest]
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14', '3.14t']
+        include:
+          - os: ubuntu-latest
+            target: x86_64
+          - os: ubuntu-24.04-arm
+            target: aarch64
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Install uv
-        uses: astral-sh/setup-uv@v6
-      
+
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: 2_28
+          args: --release -m evt3-python/Cargo.toml --out dist -i python3.10 python3.11 python3.12 python3.13 python3.14 python3.14t python3.15 python3.15t
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-linux-${{ matrix.target }}
+          path: dist/*.whl
+
+  build-wheels-macos:
+    name: Build macOS wheels - ${{ matrix.target }} - py${{ matrix.python-version }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.14t', '3.15', '3.15t']
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Set up Python
         id: python
         uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      
       - name: Build wheels
-        working-directory: evt3-python
-        run: uv tool run maturin build --release --out dist --interpreter "${{ steps.python.outputs.python-path }}"
-      
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release -m evt3-python/Cargo.toml --out dist -i "${{ steps.python.outputs.python-path }}"
+
       - name: Upload wheels
         uses: actions/upload-artifact@v4
         with:
-          name: wheels-${{ matrix.os }}-py${{ matrix.python-version }}
-          path: evt3-python/dist/*.whl
+          name: wheels-macos-${{ matrix.target }}-py${{ matrix.python-version }}
+          path: dist/*.whl
+
+  build-wheels-windows:
+    name: Build Windows wheels - py${{ matrix.python-version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.14t', '3.15', '3.15t']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x86_64-pc-windows-msvc
+          args: --release -m evt3-python/Cargo.toml --out dist -i "${{ steps.python.outputs.python-path }}"
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-windows-py${{ matrix.python-version }}
+          path: dist/*.whl
+
+  build-sdist:
+    name: Build Python sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: -m evt3-python/Cargo.toml --out dist
+
+      - name: Upload sdist
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: dist/*.tar.gz
 
   release:
     name: Create Release
-    needs: [build-binaries, build-wheels]
+    needs: [build-binaries, build-wheels-linux, build-wheels-macos, build-wheels-windows, build-sdist]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +187,7 @@ jobs:
           files: |
             artifacts/evt3-*/*
             artifacts/wheels-*/*.whl
+            artifacts/sdist/*.tar.gz
           generate_release_notes: true
 
   publish-crates:
@@ -163,7 +232,7 @@ jobs:
 
   publish-pypi:
     name: Publish to PyPI
-    needs: [build-wheels]
+    needs: [build-wheels-linux, build-wheels-macos, build-wheels-windows, build-sdist]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -177,6 +246,12 @@ jobs:
           pattern: wheels-*
           path: dist
           merge-multiple: true
+
+      - name: Download sdist
+        uses: actions/download-artifact@v4
+        with:
+          name: sdist
+          path: dist
       
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

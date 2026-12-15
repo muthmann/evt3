@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Extended by [ADR 0008](./0008-python-315-and-manylinux-wheels.md).
 
 ## Context
 
