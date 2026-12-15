@@ -6,4 +6,4 @@
 - [Bounded-Memory Decoding](./bounded-memory-decoding.md): Direct columnar output and bounded raw/HDF5 batch iteration.
 - [Parallel Decoding](./parallel-decoding.md): Optional `parallel` feature, `Parallelism` policies, and Python `threads=` / CLI `--threads`.
 - [Performance Optimization](./performance-optimization.md): Hot-path design, build profiles, profiling, and measurement guidance.
-- [Python Version Support And Wheel Builds](./python-version-support.md): CPython 3.9-3.14 and free-threaded 3.14 support with per-interpreter wheels.
+- [Python Version Support And Wheel Builds](./python-version-support.md): CPython 3.10-3.15 and free-threaded 3.14/3.15 support with portable cross-platform wheels and sdist.

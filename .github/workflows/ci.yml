@@ -86,13 +86,13 @@ jobs:
         run: cargo test -p evt3 --test integration_tests --features hdf5 -- --show-output
 
   python-bindings-msrv:
-    name: Python Bindings (Rust 1.83)
+    name: Python Bindings (Rust 1.85)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Install minimum supported Rust
-        uses: dtolnay/rust-toolchain@1.83.0
+        uses: dtolnay/rust-toolchain@1.85.0
 
       - name: Check Python bindings
         run: cargo check -p evt3-python
@@ -100,15 +100,23 @@ jobs:
   python-tests:
     name: Python Tests
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
+      fail-fast: false
       matrix:
-        # ubuntu-latest (26.04) has no CPython 3.9 in actions/setup-python.
-        # Stay on 24.04 while 3.9 is supported.
-        os: [ubuntu-24.04, macos-latest]
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        # ubuntu-latest (26.04) may drop older Python versions; keep Linux on
+        # ubuntu-24.04 while CPython 3.10 is supported.
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
         include:
           - os: ubuntu-24.04
             python-version: '3.14t'
+          - os: ubuntu-24.04
+            python-version: '3.15t'
+          - os: macos-latest
+            python-version: '3.15t'
     steps:
       - uses: actions/checkout@v4
 
@@ -133,34 +141,34 @@ jobs:
       - name: Build Python package
         working-directory: evt3-python
         run: |
-          source .venv/bin/activate
+          source .venv/bin/activate 2>/dev/null || source .venv/Scripts/activate
           maturin develop
 
       - name: Verify free-threaded import and parallel decoding
-        if: matrix.python-version == '3.14t'
+        if: matrix.python-version == '3.14t' || matrix.python-version == '3.15t'
         working-directory: evt3-python
         env:
           EVT3_REQUIRE_FREE_THREADED: '1'
         run: |
-          source .venv/bin/activate
+          source .venv/bin/activate 2>/dev/null || source .venv/Scripts/activate
           pytest tests/test_free_threading.py -v
 
       - name: Run Python tests (synthetic only)
         working-directory: evt3-python
         run: |
-          source .venv/bin/activate
+          source .venv/bin/activate 2>/dev/null || source .venv/Scripts/activate
           pytest tests/ -v -k "not TestDecodeFile"
 
       - name: Test benchmark comparison and validation
         working-directory: evt3-python
         run: |
-          source .venv/bin/activate
+          source .venv/bin/activate 2>/dev/null || source .venv/Scripts/activate
           python -m unittest discover -s ../tests -p test_benchmark.py -v
 
       - name: Verify Python without the parallel feature
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        if: matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.13'
         working-directory: evt3-python
         run: |
-          source .venv/bin/activate
+          source .venv/bin/activate 2>/dev/null || source .venv/Scripts/activate
           maturin develop --no-default-features
           pytest tests/test_evt3.py -v -k TestParallelism

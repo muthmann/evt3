@@ -33,8 +33,10 @@ full camera SDK.
 pip install evt3
 ```
 
-Wheels are published for CPython 3.9 through 3.14 on Linux, macOS, and
-Windows, including the free-threaded CPython 3.14 build.
+Wheels are published for CPython 3.10 through 3.15 on Linux (`x86_64` and
+`aarch64`, `manylinux_2_28`), macOS (Apple Silicon and Intel), and Windows
+(`x64`), including free-threaded CPython 3.14 and 3.15 builds, alongside a
+source distribution (`sdist`).
 
 > The wheel supports `.raw` files. HDF5 (`.h5`/`.hdf5`) input needs the native
 > `libhdf5` library and must be built from source — see the

@@ -21,6 +21,34 @@ class TestPackageMetadata:
 
         assert evt3.__version__ == version("evt3")
 
+    def test_pep561_typing_files_present(self):
+        """PEP 561 marker and extension stub must ship with the package."""
+        from pathlib import Path
+
+        import evt3
+
+        pkg_dir = Path(evt3.__file__).resolve().parent
+        assert (pkg_dir / "py.typed").is_file()
+        assert (pkg_dir / "_evt3.pyi").is_file()
+
+    def test_pathlike_inputs_accepted(self, synthetic_evt3_bytes, tmp_path):
+        """File-decoding entry points accept pathlib.Path objects."""
+        import evt3
+
+        path = tmp_path / "pathlike.raw"
+        path.write_bytes(synthetic_evt3_bytes)
+        expected = evt3.decode_file(str(path))
+        actual = evt3.decode_file(path)
+        assert len(actual) == len(expected)
+        np.testing.assert_array_equal(actual.t, expected.t)
+        events_t, triggers_t = evt3.decode_file_with_triggers(path)
+        assert len(events_t) == len(expected)
+        assert len(triggers_t) == 0
+        batches = list(evt3.decode_file_batches(path, batch_bytes=5))
+        assert sum(len(batch) for batch in batches) == len(expected)
+        batches_t = list(evt3.decode_file_batches_with_triggers(path, batch_bytes=5))
+        assert sum(len(ev) for ev, _ in batches_t) == len(expected)
+
 
 class TestDecodeBytes:
     """Tests for decode_bytes function."""

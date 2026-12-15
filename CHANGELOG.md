@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-10-27
+## [0.5.0] - 2026-12-15
 
 ### Added
 
@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `EventFileReader::read_next_columns` that follow the configured policy.
 - Python: keyword-only `threads=` on every decoding function and
   decoder/iterator constructor, and `evt3.PARALLEL_ENABLED`.
+- Python 3.15 and free-threaded Python 3.15t support, including CI coverage and
+  release wheels.
+- Portable `manylinux_2_28` Linux wheels (`x86_64` and `aarch64`), macOS
+  `x86_64` wheels, and a PyPI source distribution (`sdist`).
+- PEP 561 `py.typed` marker, `_evt3.pyi` extension stubs, and type annotations
+  across the Python package, plus `os.PathLike` support for file paths.
+- Windows Python test coverage in CI.
 - CLI: `--threads` (0 = Auto, 1 = serial, n = total thread cap).
 - A unified benchmark suite that compares the official Prophesee C++ sample,
   a selected pre-change Rust commit and the current decoder, with packet
@@ -27,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated Python bindings to PyO3 0.30 and `numpy` 0.30, raising the Rust MSRV
+  for Python bindings to Rust 1.85.
+- `decode_bytes` and `Decoder.feed` now release the Python GIL while decoding.
 - Faster serial decoding: byte conversion is fused with decoding, initial
   timestamp synchronization moved out of the main loop, complete 12/12/8-bit
   vector groups are expanded together, and built-in outputs are written in
@@ -48,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   connector and its package-level export. The package now provides decoding
   and NumPy event containers; applications must supply their own publishing
   transport. Existing decoding and `Events.from_arrays(...)` APIs remain.
+- **BREAKING (Python versions):** dropped Python 3.9 (EOL October 2025); the
+  Python package now requires Python 3.10+.
 
 ### Fixed
 

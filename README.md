@@ -99,8 +99,7 @@ Or with pip:
 pip install evt3
 ```
 
-Published wheels target CPython 3.9 through 3.14, including the free-threaded
-CPython 3.14 build.
+Published wheels target CPython 3.10 through 3.15 on Linux (`x86_64` and `aarch64`, `manylinux_2_28`), macOS (Apple Silicon and Intel), and Windows (`x64`), including free-threaded CPython 3.14 and 3.15 builds, plus a source distribution (`sdist`).
 
 > **Note:** The pip package supports `.raw` files only. HDF5 (`.h5`/`.hdf5`)
 > requires building from source — see [HDF5 Inputs](#hdf5-inputs) below.
@@ -124,7 +123,7 @@ HDF5_DIR="$(brew --prefix hdf5)" cargo build --release -p evt3-cli --features hd
 # Optional: Install to PATH
 cp target/release/evt3 ~/.local/bin/
 
-# Build Python package (requires Python 3.9+, uv + Rust 1.83+)
+# Build Python package (requires Python 3.10+, uv + Rust 1.85+)
 cd evt3-python
 uv venv
 uv pip install maturin

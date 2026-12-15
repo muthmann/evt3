@@ -62,7 +62,7 @@
 //! - Incremental byte-stream decoding for live camera pipelines
 //! - Optional parallel decoding behind the `parallel` feature
 
-// `as_chunks` needs Rust 1.88, above the 1.83 MSRV of the Python bindings.
+// `as_chunks` needs Rust 1.88, above the 1.85 MSRV of the Python bindings.
 // `unknown_lints` keeps clippy releases older than this lint quiet.
 #![allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 

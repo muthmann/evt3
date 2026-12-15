@@ -77,7 +77,7 @@ fn decode_file_benchmark(c: &mut Criterion) {
 fn decode_buffer_benchmark(c: &mut Criterion) {
     let data = synthetic_bytes();
 
-    // Matches the decoder, which keeps `chunks_exact` for the 1.83 MSRV.
+    // Matches the decoder, which keeps `chunks_exact` for the 1.85 MSRV.
     #[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
     let words: Vec<u16> = data
         .chunks_exact(2)

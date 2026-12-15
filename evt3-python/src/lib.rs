@@ -186,15 +186,6 @@ impl TriggerEvents {
     }
 }
 
-/// Result of decoding an EVT3 file.
-#[pyclass]
-pub struct DecodeResult {
-    #[pyo3(get)]
-    events: Py<Events>,
-    #[pyo3(get)]
-    triggers: Py<TriggerEvents>,
-}
-
 /// Decodes an EVT 3.0 raw file and returns the events.
 ///
 /// Args:
@@ -280,7 +271,7 @@ fn decode_bytes(
     decoder.metadata.height = sensor_height;
 
     let mut sink = ColumnarEventSink::default();
-    decoder.decode_bytes_columns(data, &mut sink);
+    py.detach(|| decoder.decode_bytes_columns(data, &mut sink));
 
     let events = Events::from_columns(py, sink.cd, sensor_width, sensor_height);
     Py::new(py, events)
@@ -319,7 +310,8 @@ impl PyDecoder {
             ));
         }
         let mut sink = ColumnarEventSink::default();
-        self.decoder.decode_bytes_columns(data, &mut sink);
+        let decoder = &mut self.decoder;
+        py.detach(|| decoder.decode_bytes_columns(data, &mut sink));
         Py::new(
             py,
             Events::from_columns(py, sink.cd, self.sensor_width, self.sensor_height),
